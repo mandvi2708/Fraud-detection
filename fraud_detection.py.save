@@ -1,0 +1,144 @@
+nano fraud_detection.py
+# Check the first few lines of the file
+head -20 fraud_detection.py
+# Run the test
+python3 fraud_detection.py
+
+
+
+python3 run.py
+# Replace the file with a minimal version
+cat > fraud_detection.py << 'EOF'
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from datetime import datetime, timedelta
+import random
+from typing import Tuple, Dict, List
+import warnings
+warnings.filterwarnings('ignore')
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import classification_report, confusion_matrix, roc_auc_score, precision_recall_curve, f1_score
+import xgboost as xgb
+
+print("✅ Fraud Detection System loaded successfully!")
+print(f"✅ NumPy version: {np.__version__}")
+print(f"✅ Pandas version: {pd.__version__}")
+
+# This is just a placeholder - you'll add the full classes here
+class SyntheticTransactionGenerator:
+    def __init__(self):
+        print("   - Generator initialized")
+    
+    def generate_transactions(self, n_transactions=10000):
+        print(f"   - Generating {n_transactions} transactions...")
+        # Simple data generation for testing
+        data = {
+            'transaction_id': [f'T{i}' for i in range(n_transactions)],
+            'user_id': [f'U{random.randint(1,1000)}' for _ in range(n_transactions)],
+            'merchant_id': [f'M{random.randint(1,100)}' for _ in range(n_transactions)],
+            'amount': [random.uniform(1, 1000) for _ in range(n_transactions)],
+            'timestamp': [datetime.now() - timedelta(days=random.randint(0,30)) for _ in range(n_transactions)],
+            'location': [random.choice(['NY', 'LA', 'CHI', 'HOU']) for _ in range(n_transactions)],
+            'payment_method': [random.choice(['CC', 'DC', 'PP']) for _ in range(n_transactions)],
+            'device_id': [f'D{random.randint(1,500)}' for _ in range(n_transactions)],
+            'is_fraud': [1 if random.random() < 0.03 else 0 for _ in range(n_transactions)]
+        }
+        df = pd.DataFrame(data)
+        print(f"   ✅ Generated {len(df)} transactions with {df['is_fraud'].sum()} fraud cases")
+        return df
+
+class FeatureEngineer:
+    def __init__(self, df):
+        self.df = df
+    
+    def engineer_all_features(self):
+        print("   - Engineering features...")
+        # Simple feature engineering
+        self.df['hour'] = pd.to_datetime(self.df['timestamp']).dt.hour
+        self.df['amount_log'] = np.log1p(self.df['amount'])
+        
+        # User aggregates
+        user_avg = self.df.groupby('user_id')['amount'].transform('mean')
+        self.df['amount_vs_user_avg'] = self.df['amount'] / user_avg
+        
+        features = ['hour', 'amount_log', 'amount_vs_user_avg']
+        print(f"   ✅ Created {len(features)} features")
+        return self.df, features
+
+class FraudDetectionModel:
+    def __init__(self):
+        self.model = None
+        self.scaler = StandardScaler()
+    
+    def prepare_data(self, df, features):
+        print("   - Preparing data...")
+        X = df[features].copy()
+        y = df['is_fraud']
+        
+        # Handle categoricals
+        cat_cols = X.select_dtypes(include=['object']).columns
+        for col in cat_cols:
+            X[col] = LabelEncoder().fit_transform(X[col].astype(str))
+        
+        # Split
+        split = int(len(X) * 0.8)
+        X_train, X_test = X.iloc[:split], X.iloc[split:]
+        y_train, y_test = y.iloc[:split], y.iloc[split:]
+        
+        # Scale
+        X_train = self.scaler.fit_transform(X_train)
+        X_test = self.scaler.transform(X_test)
+        
+        print(f"   ✅ Training set: {len(X_train)} samples")
+        return X_train, X_test, y_train, y_test, None, None
+    
+    def train_xgboost(self, X_train, y_train):
+        print("   - Training XGBoost...")
+        scale_pos_weight = (len(y_train) - sum(y_train)) / sum(y_train)
+        self.model = xgb.XGBClassifier(
+            n_estimators=100,
+            scale_pos_weight=scale_pos_weight,
+            random_state=42
+        )
+        self.model.fit(X_train, y_train)
+        print("   ✅ Model trained")
+        return self.model
+    
+    def predict(self, X_test):
+        probs = self.model.predict_proba(X_test)[:, 1]
+        preds = (probs >= 0.5).astype(int)
+        return preds, probs
+
+class ModelEvaluator:
+    def evaluate(self, y_true, y_pred, y_proba):
+        from sklearn.metrics import precision_score, recall_score, f1_score, roc_auc_score
+        
+        metrics = {
+            'precision': precision_score(y_true, y_pred),
+            'recall': recall_score(y_true, y_pred),
+            'f1_score': f1_score(y_true, y_pred),
+            'roc_auc': roc_auc_score(y_true, y_proba)
+        }
+        return metrics
+
+print("\n✅ All classes defined successfully!")
+EOF
+
+# Now run it
+python3 fraud_detection.py
+python3 run.py
+
+
+
+
+
+
+
+
+k
+
